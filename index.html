@@ -121,7 +121,7 @@
     <button class="btn b-light" onclick="location.reload()">إغلاق جديد</button>
   </div>
 </main>
-<footer><b>إعداد وتصميم رابح هوساوي المدير التنفيذي ومراقب الأداء</b>مؤسسة قرمشيات أم يزن · الإصدار 6.2 · كاميرا مباشرة</footer>
+<footer><b>إعداد وتصميم رابح هوساوي المدير التنفيذي ومراقب الأداء</b>مؤسسة قرمشيات أم يزن · الإصدار 6.3 · كاميرا مباشرة</footer>
 
 <script>
 // ===== الاتصال بسكربت قوقل (نفس الدوال ونفس فحص المفتاح) =====
@@ -354,7 +354,9 @@ function addLink(link) {
     if (!r.duplicate && base && base.saleDay !== r.saleDay) { msg('⚠️ هذي الموازنة ليوم <b>' + esc(r.saleDay) + '</b>، والموازنات اللي فوق ليوم <b>' + esc(base.saleDay) + '</b>.<br>كل يوم له إغلاق لحاله: أرسل هذا الإغلاق أول، وبعدين امسح موازنة يوم ' + esc(r.saleDay) + ' في إغلاق جديد.'); return; }
     r.link = link; recons.push(r);
     if (r.deviceBranch && !$('branch').value) $('branch').value = r.deviceBranch;
-    render(); msg('✅ انقرت الموازنة: ' + esc(r.company) + ' · جهاز ' + esc(String(r.tid).slice(-4)) + ' · ' + fm(r.total) + ' ريال', true);
+    render();
+    if (r.duplicate) msg('⚠️ هذي الموازنة مسجّلة من قبل وما راح تنحسب: ' + esc(r.company) + ' · جهاز ' + esc(String(r.tid).slice(-4)) + ' · ' + fm(r.total) + ' ريال. احذفها بعلامة ✕ الحمراء.');
+    else msg('✅ انقرت الموازنة: ' + esc(r.company) + ' · جهاز ' + esc(String(r.tid).slice(-4)) + ' · ' + fm(r.total) + ' ريال', true);
   }).catch(function (e) { $('spin').style.display = 'none'; msg(err(e)); });
 }
 
