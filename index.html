@@ -121,7 +121,7 @@
     <button class="btn b-light" onclick="location.reload()">إغلاق جديد</button>
   </div>
 </main>
-<footer><b>إعداد وتصميم رابح هوساوي المدير التنفيذي ومراقب الأداء</b>مؤسسة قرمشيات أم يزن · الإصدار 6.1 · كاميرا مباشرة</footer>
+<footer><b>إعداد وتصميم رابح هوساوي المدير التنفيذي ومراقب الأداء</b>مؤسسة قرمشيات أم يزن · الإصدار 6.2 · كاميرا مباشرة</footer>
 
 <script>
 // ===== الاتصال بسكربت قوقل (نفس الدوال ونفس فحص المفتاح) =====
@@ -349,6 +349,9 @@ function addLink(link) {
   api('previewLink', { link: link }).then(function (r) {
     $('spin').style.display = 'none'; $('paste').value = '';
     if (recons.some(function (x) { return x.key === r.key; })) { msg('هذي الموازنة مضافة من قبل.'); return; }
+    // الإصدار 6.2: كل يوم له إغلاق لحاله (ما نخلط أيام بيع مختلفة)
+    var base = recons.filter(function (x) { return !x.duplicate; })[0];
+    if (!r.duplicate && base && base.saleDay !== r.saleDay) { msg('⚠️ هذي الموازنة ليوم <b>' + esc(r.saleDay) + '</b>، والموازنات اللي فوق ليوم <b>' + esc(base.saleDay) + '</b>.<br>كل يوم له إغلاق لحاله: أرسل هذا الإغلاق أول، وبعدين امسح موازنة يوم ' + esc(r.saleDay) + ' في إغلاق جديد.'); return; }
     r.link = link; recons.push(r);
     if (r.deviceBranch && !$('branch').value) $('branch').value = r.deviceBranch;
     render(); msg('✅ انقرت الموازنة: ' + esc(r.company) + ' · جهاز ' + esc(String(r.tid).slice(-4)) + ' · ' + fm(r.total) + ' ريال', true);
