@@ -101,13 +101,16 @@
         <label>كاش رواء</label><input id="rCash" inputmode="decimal">
         <label>شبكة رواء</label><input id="rCard" inputmode="decimal">
       </details>
-      <label>ملاحظة (اختياري)</label><textarea id="note" placeholder="مثلاً: الجهاز خربان، أو سحبنا مبلغ للمصاريف"></textarea>
+      <label>مصروف انسحب من الدرج اليوم (ريال، اختياري)</label><input id="exp" inputmode="decimal" placeholder="لو ما فيه مصروف خلّها فاضية">
+      <label>سبب المصروف</label><input id="expWhy" maxlength="120" placeholder="مثال: توصيل، شراء غاز، أكياس">
+      <label>ملاحظة (اختياري)</label><textarea id="note" placeholder="مثلاً: الجهاز خربان"></textarea>
     </div>
 
     <div class="card sum">
       <h2>الملخص</h2>
       <div class="row"><span>الشبكة من الأجهزة</span><b id="sNet">0.00</b></div>
       <div class="row"><span>الكاش في الدرج</span><b id="sCash">0.00</b></div>
+      <div class="row" id="sExpRow" style="display:none"><span>مصروف من الدرج</span><b id="sExp">0.00</b></div>
       <div class="row"><span>الإجمالي</span><b id="sAll" class="big">0.00</b></div>
       <div id="sDiff"></div>
       <button class="btn b-green" id="send">✅ إرسال الإغلاق</button>
@@ -121,7 +124,7 @@
     <button class="btn b-light" onclick="location.reload()">إغلاق جديد</button>
   </div>
 </main>
-<footer><b>إعداد وتصميم رابح هوساوي المدير التنفيذي ومراقب الأداء</b>مؤسسة قرمشيات أم يزن · الإصدار 6.3 · كاميرا مباشرة</footer>
+<footer><b>إعداد وتصميم رابح هوساوي المدير التنفيذي ومراقب الأداء</b>مؤسسة قرمشيات أم يزن · الإصدار 6.5 · كاميرا مباشرة</footer>
 
 <script>
 // ===== الاتصال بسكربت قوقل (نفس الدوال ونفس فحص المفتاح) =====
@@ -384,12 +387,13 @@ function del(i) { recons.splice(i, 1); render(); }
 function sum() {
   var net = recons.reduce(function (s, r) { return s + (r.duplicate ? 0 : r.total); }, 0), cash = num($('cash').value) || 0;
   $('sNet').textContent = fm(net); $('sCash').textContent = fm(cash); $('sAll').textContent = fm(net + cash);
+  var ex = num($('exp').value) || 0; $('sExp').textContent = fm(ex); $('sExpRow').style.display = ex ? '' : 'none';
   var rc = num($('rCash').value), rd = num($('rCard').value), h = '';
   if (rd !== '') { var d1 = net - rd; h += '<div class="row"><span>فرق الشبكة عن رواء</span><b class="' + (Math.abs(d1) <= tol ? 'ok' : 'bad') + '">' + fm(d1) + '</b></div>'; }
-  if (rc !== '' && $('cash').value !== '') { var d2 = cash - rc; h += '<div class="row"><span>فرق الكاش عن رواء</span><b class="' + (Math.abs(d2) <= tol ? 'ok' : 'bad') + '">' + fm(d2) + '</b></div>'; }
+  if (rc !== '' && $('cash').value !== '') { var d2 = cash + ex - rc; h += '<div class="row"><span>فرق الكاش عن رواء</span><b class="' + (Math.abs(d2) <= tol ? 'ok' : 'bad') + '">' + fm(d2) + '</b></div>'; }
   $('sDiff').innerHTML = h;
 }
-['cash', 'rCash', 'rCard'].forEach(function (id) { $(id).oninput = sum; });
+['cash', 'rCash', 'rCard', 'exp'].forEach(function (id) { $(id).oninput = sum; });
 $('branch').onchange = render;
 
 $('send').onclick = function () {
@@ -398,17 +402,21 @@ $('send').onclick = function () {
   if (!emp) return msg('اكتب اسمك');
   if (!br) return msg('اختر الفرع');
   if ($('cash').value.trim() === '') return msg('اكتب مبلغ الكاش اللي في الدرج (لو ما فيه كاش اكتب 0)');
+  var exv = $('exp').value.trim();
+  if (exv !== '' && !(num(exv) >= 0)) return msg('مبلغ المصروف لازم يكون رقم');
+  if (num(exv) > 0 && !$('expWhy').value.trim()) return msg('اكتب سبب المصروف اللي انسحب من الدرج');
   if (!recons.length && !$('note').value.trim()) return msg('امسح كود الموازنة. ولو الجهاز خربان أو ما فيه بيع شبكة اكتب السبب في الملاحظة.');
   var dupOnly = recons.length && recons.every(function (r) { return r.duplicate; });
   if (!window.__armed) { window.__armed = 1; $('send').textContent = '👆 اضغط مرة ثانية للتأكيد — ' + br + ' · شبكة ' + $('sNet').textContent + ' · كاش ' + $('sCash').textContent; if (dupOnly) msg('تنبيه: كل الموازنات مسجّلة من قبل.'); setTimeout(function () { window.__armed = 0; $('send').textContent = '✅ إرسال الإغلاق'; }, 8000); return; }
   try { localStorage.setItem('qy_emp', emp); localStorage.setItem('qy_branch', br); } catch (e) {}
   $('send').disabled = true; $('spin2').style.display = 'block';
   api('submitClose', { p: { reqId: REQ, employee: emp, branch: br, links: recons.map(function (r) { return r.link; }), cash: $('cash').value,
-    rewaaCash: $('rCash').value, rewaaCard: $('rCard').value, note: $('note').value } }).then(function (r) {
+    rewaaCash: $('rCash').value, rewaaCard: $('rCard').value, expense: $('exp').value, expenseReason: $('expWhy').value, note: $('note').value } }).then(function (r) {
     try { localStorage.removeItem('qy_state'); } catch (e) {} $('spin2').style.display = 'none'; $('form').style.display = 'none'; $('done').style.display = 'block'; msg('');
     $('doneT').textContent = (r.trial ? '🧪 ' : '✅ ') + 'تم إرسال الإغلاق رقم ' + r.closeNo;
     var b = '<div class="row"><span>يوم البيع</span><b>' + esc(r.day) + '</b></div>' +
       (r.network !== undefined ? '<div class="row"><span>الشبكة</span><b>' + fm(r.network) + '</b></div><div class="row"><span>الكاش</span><b>' + fm(r.cash) + '</b></div>' : '') +
+      (num($('exp').value) > 0 ? '<div class="row"><span>مصروف من الدرج</span><b>' + fm(num($('exp').value)) + '</b></div>' : '') +
       (r.skipped && r.skipped.length ? '<div class="warn">موازنات مكررة ما انحسبت: ' + esc(r.skipped.join('، ')) + '</div>' : '') +
       (r.repeated ? '<div class="muted">هذا الإغلاق كان واصل من قبل.</div>' : '') + '<p>يعطيك العافية 🌟</p>';
     $('doneB').innerHTML = b; window.scrollTo(0, 0);
@@ -418,7 +426,7 @@ $('send').onclick = function () {
 // ===== حفظ اللي كتبه الموظف عشان لو الصفحة انعادت ما يضيع =====
 function saveState() {
   if ($('form').style.display === 'none') return;
-  try { localStorage.setItem('qy_state', JSON.stringify({ t: Date.now(), recons: recons, cash: $('cash').value, rc: $('rCash').value, rd: $('rCard').value, note: $('note').value, emp: $('emp').value, br: $('branch').value })); } catch (e) {}
+  try { localStorage.setItem('qy_state', JSON.stringify({ t: Date.now(), recons: recons, cash: $('cash').value, rc: $('rCash').value, rd: $('rCard').value, ex: $('exp').value, ew: $('expWhy').value, note: $('note').value, emp: $('emp').value, br: $('branch').value })); } catch (e) {}
 }
 setInterval(saveState, 1500);
 (function restoreState() {
@@ -429,7 +437,7 @@ setInterval(saveState, 1500);
     clearInterval(iv);
     if (s.emp) $('emp').value = s.emp;
     if (s.br) $('branch').value = s.br;
-    $('cash').value = s.cash || ''; $('rCash').value = s.rc || ''; $('rCard').value = s.rd || ''; $('note').value = s.note || '';
+    $('cash').value = s.cash || ''; $('rCash').value = s.rc || ''; $('rCard').value = s.rd || ''; $('note').value = s.note || ''; $('exp').value = s.ex || ''; $('expWhy').value = s.ew || '';
     if (s.recons && s.recons.length) { recons = s.recons; render(); } else sum();
   }, 250);
 })();
