@@ -128,7 +128,7 @@
     <button class="btn b-light" onclick="location.reload()">إغلاق جديد</button>
   </div>
 </main>
-<footer><b>إعداد وتصميم رابح هوساوي المدير التنفيذي ومراقب الأداء</b>مؤسسة قرمشيات أم يزن · الإصدار 6.5 · كاميرا مباشرة</footer>
+<footer><b>إعداد وتصميم رابح هوساوي المدير التنفيذي ومراقب الأداء</b>مؤسسة قرمشيات أم يزن · الإصدار 6.7 · كاميرا مباشرة</footer>
 
 <script>
 // ===== الاتصال بسكربت قوقل (نفس الدوال ونفس فحص المفتاح) =====
@@ -149,7 +149,7 @@ function fm(n) { return (Number(n) || 0).toLocaleString('en-US', { minimumFracti
 function msg(t, ok) { var m = $('msg'); m.style.display = t ? 'block' : 'none'; m.className = ok ? 'm-ok' : 'm-err'; m.innerHTML = t || ''; if (t) window.scrollTo(0, 0); }
 function num(v) { v = String(v || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[^0-9.]/g, ''); return v === '' ? '' : Number(v); }
 function err(e) { return esc((e && e.message) ? e.message : String(e)); }
-function isRecon(t) { return /details=|dpaylo=/i.test(String(t || '')); }
+function isRecon(t) { return /details=|dpaylo=|qrData=/i.test(String(t || '')); }
 
 try { $('emp').value = localStorage.getItem('qy_emp') || ''; } catch (e) {}
 
