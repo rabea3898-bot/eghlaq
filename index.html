@@ -128,7 +128,7 @@
     <button class="btn b-light" onclick="location.reload()">إغلاق جديد</button>
   </div>
 </main>
-<footer><b>إعداد وتصميم رابح هوساوي المدير التنفيذي ومراقب الأداء</b>مؤسسة قرمشيات أم يزن · الإصدار 6.7 · كاميرا مباشرة</footer>
+<footer><b>إعداد وتصميم رابح هوساوي المدير التنفيذي ومراقب الأداء</b>مؤسسة قرمشيات أم يزن · الإصدار 6.8 · كاميرا مباشرة</footer>
 
 <script>
 // ===== الاتصال بسكربت قوقل (نفس الدوال ونفس فحص المفتاح) =====
@@ -417,7 +417,7 @@ $('send').onclick = function () {
   api('submitClose', { p: { reqId: REQ, employee: emp, branch: br, links: recons.map(function (r) { return r.link; }), cash: $('cash').value,
     rewaaCash: $('rCash').value, rewaaCard: $('rCard').value, expense: $('exp').value, expenseReason: $('expWhy').value, note: $('note').value } }).then(function (r) {
     try { localStorage.removeItem('qy_state'); } catch (e) {} $('spin2').style.display = 'none'; $('form').style.display = 'none'; $('done').style.display = 'block'; msg('');
-    $('doneT').textContent = (r.trial ? '🧪 ' : '✅ ') + 'تم إرسال الإغلاق رقم ' + r.closeNo;
+    $('doneT').textContent = (r.trial ? '🧪 ' : '✅ ') + 'تم إرسال الإغلاق رقم ' + r.closeNo + ' — ' + (/^(فرع|مهرجان)/.test(br) ? br : 'فرع ' + br) + ' — ' + emp;
     var b = '<div class="row"><span>يوم البيع</span><b>' + esc(r.day) + '</b></div>' +
       (r.network !== undefined ? '<div class="row"><span>الشبكة</span><b>' + fm(r.network) + '</b></div><div class="row"><span>الكاش</span><b>' + fm(r.cash) + '</b></div>' : '') +
       (num($('exp').value) > 0 ? '<div class="row"><span>مصروف من الدرج</span><b>' + fm(num($('exp').value)) + '</b></div>' : '') +
