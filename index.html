@@ -95,6 +95,11 @@
         <button class="btn b-light" id="pasteBtn">إضافة الرابط</button>
       </details>
       <div id="recons"></div>
+      <details id="manBox" style="margin-top:10px"><summary class="muted">✍️ الكاميرا ما قرت الكود أبد؟ اكتب الشبكة يدوي</summary>
+        <div class="warn">استخدمها بس لو جرّبت الكاميرا و«الصق الرابط» وما زبطوا. المبلغ ينعلّم «يدوي» والمحاسب يطابقه مع الجهاز والبنك.</div>
+        <label>إجمالي الشبكة من شاشة الموازنة (ريال)</label><input id="manNet" inputmode="decimal" placeholder="مثال: 616.00">
+        <label>السبب</label><input id="manWhy" maxlength="120" placeholder="مثال: الكاميرا ما قرت كود جهاز جيديا">
+      </details>
       <div class="muted" id="noRecon" style="margin-top:8px">لو عندك أكثر من جهاز، امسح كل واحد.</div>
     </div>
 
@@ -113,6 +118,7 @@
     <div class="card sum">
       <h2>الملخص</h2>
       <div class="row"><span>الشبكة من الأجهزة</span><b id="sNet">0.00</b></div>
+      <div class="row" id="sManRow" style="display:none"><span>منها شبكة يدوي ✍️</span><b id="sMan">0.00</b></div>
       <div class="row"><span>الكاش في الدرج</span><b id="sCash">0.00</b></div>
       <div class="row" id="sExpRow" style="display:none"><span>مصروف من الدرج</span><b id="sExp">0.00</b></div>
       <div class="row"><span>الإجمالي</span><b id="sAll" class="big">0.00</b></div>
@@ -128,7 +134,7 @@
     <button class="btn b-light" onclick="location.reload()">إغلاق جديد</button>
   </div>
 </main>
-<footer><b>إعداد وتصميم رابح هوساوي المدير التنفيذي ومراقب الأداء</b>مؤسسة قرمشيات أم يزن · الإصدار 6.8 · كاميرا مباشرة</footer>
+<footer><b>إعداد وتصميم رابح هوساوي المدير التنفيذي ومراقب الأداء</b>مؤسسة قرمشيات أم يزن · الإصدار 6.9 · كاميرا مباشرة</footer>
 
 <script>
 // ===== الاتصال بسكربت قوقل (نفس الدوال ونفس فحص المفتاح) =====
@@ -149,7 +155,9 @@ function fm(n) { return (Number(n) || 0).toLocaleString('en-US', { minimumFracti
 function msg(t, ok) { var m = $('msg'); m.style.display = t ? 'block' : 'none'; m.className = ok ? 'm-ok' : 'm-err'; m.innerHTML = t || ''; if (t) window.scrollTo(0, 0); }
 function num(v) { v = String(v || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[^0-9.]/g, ''); return v === '' ? '' : Number(v); }
 function err(e) { return esc((e && e.message) ? e.message : String(e)); }
-function isRecon(t) { return /details=|dpaylo=|qrData=/i.test(String(t || '')); }
+function isRecon(t) { return /details=|dpaylo=|IndexRecon\?qrData=/i.test(String(t || '')); }
+var RECEIPT_MSG = 'هذا إيصال عملية بيع وحدة، مو كود الموازنة. من جهاز الشبكة سوّ «موازنة» (Reconciliation) واعرض كودها على الشاشة، وامسحه.';
+function isReceipt(t) { return /QRReceipt/i.test(String(t || '')); }
 
 try { $('emp').value = localStorage.getItem('qy_emp') || ''; } catch (e) {}
 
@@ -256,6 +264,7 @@ function decodeFrame(v) {
 
 function gotCode(t) {
   t = String(t || '').trim();
+  if (isReceipt(t)) { camHint('⚠️ ' + RECEIPT_MSG); return; }
   if (!isRecon(t)) { camHint('⚠️ هذا كود ثاني، مو كود الموازنة. وجّه الكاميرا على كود الموازنة اللي في شاشة الجهاز'); return; }
   $('frame').classList.add('hit'); beep();
   setTimeout(camStop, 250);
@@ -291,6 +300,7 @@ $('clipBtn').onclick = function () {
   if (!navigator.clipboard || !navigator.clipboard.readText) return fallback();
   navigator.clipboard.readText().then(function (t) {
     t = String(t || '').trim();
+    if (isReceipt(t)) { msg('⚠️ ' + RECEIPT_MSG); return; }
     if (!isRecon(t)) { msg('الرابط المنسوخ مو رابط موازنة. انسخه من كاميرا الجوال مرة ثانية.'); return; }
     $('spin').style.display = 'block'; addLink(t);
   }).catch(fallback);
@@ -353,6 +363,7 @@ function readQR(file) {
 
 // ===== الموازنات والملخص والإرسال (نفس منطق الإصدار 5) =====
 function addLink(link) {
+  if (isReceipt(link)) { $('spin').style.display = 'none'; msg('⚠️ ' + RECEIPT_MSG); return; }
   api('previewLink', { link: link }).then(function (r) {
     $('spin').style.display = 'none'; $('paste').value = '';
     if (recons.some(function (x) { return x.key === r.key; })) { msg('هذي الموازنة مضافة من قبل.'); return; }
@@ -380,7 +391,7 @@ function render() {
       '<div class="row"><span>الإجمالي (' + esc(r.count) + ' عملية)</span><b class="big">' + fm(r.total) + '</b></div>' +
       (r.duplicate ? '<div class="warn">⚠️ ' + esc(r.duplicate) + ' — ما راح تنحسب مرة ثانية</div>' : '') +
       (!r.knownDevice ? '<div class="warn">🆕 جهاز جديد — بينضاف للسجل والإدارة تحدد فرعه</div>' : '') +
-      (r.deviceBranch && $('branch').value && r.deviceBranch !== $('branch').value ? '<div class="warn">⚠️ هذا الجهاز مسجّل لفرع ' + esc(r.deviceBranch) + '</div>' : '') +
+      (r.deviceBranch && $('branch').value && r.deviceBranch !== $('branch').value ? '<div class="warn">⚠️ هذا الجهاز مسجّل على فرع <b>' + esc(r.deviceBranch) + '</b>، وانت مختار <b>' + esc($('branch').value) + '</b>. تأكد من الفرع.</div>' : '') +
       '</div>';
   });
   $('recons').innerHTML = h;
@@ -389,7 +400,8 @@ function render() {
 }
 function del(i) { recons.splice(i, 1); render(); }
 function sum() {
-  var net = recons.reduce(function (s, r) { return s + (r.duplicate ? 0 : r.total); }, 0), cash = num($('cash').value) || 0;
+  var man = num($('manNet').value) || 0; $('sMan').textContent = fm(man); $('sManRow').style.display = man ? '' : 'none';
+  var net = recons.reduce(function (s, r) { return s + (r.duplicate ? 0 : r.total); }, 0) + man, cash = num($('cash').value) || 0;
   $('sNet').textContent = fm(net); $('sCash').textContent = fm(cash); $('sAll').textContent = fm(net + cash);
   var ex = num($('exp').value) || 0; $('sExp').textContent = fm(ex); $('sExpRow').style.display = ex ? '' : 'none';
   var rc = num($('rCash').value), rd = num($('rCard').value), h = '';
@@ -397,7 +409,7 @@ function sum() {
   if (rc !== '' && $('cash').value !== '') { var d2 = cash + ex - rc; h += '<div class="row"><span>فرق الكاش عن رواء</span><b class="' + (Math.abs(d2) <= tol ? 'ok' : 'bad') + '">' + fm(d2) + '</b></div>'; }
   $('sDiff').innerHTML = h;
 }
-['cash', 'rCash', 'rCard', 'exp'].forEach(function (id) { $(id).oninput = sum; });
+['cash', 'rCash', 'rCard', 'exp', 'manNet'].forEach(function (id) { $(id).oninput = sum; });
 $('branch').onchange = render;
 
 $('send').onclick = function () {
@@ -409,17 +421,22 @@ $('send').onclick = function () {
   var exv = $('exp').value.trim();
   if (exv !== '' && !(num(exv) >= 0)) return msg('مبلغ المصروف لازم يكون رقم');
   if (num(exv) > 0 && !$('expWhy').value.trim()) return msg('اكتب سبب المصروف اللي انسحب من الدرج');
-  if (!recons.length && !$('note').value.trim()) return msg('امسح كود الموازنة. ولو الجهاز خربان أو ما فيه بيع شبكة اكتب السبب في الملاحظة.');
+  var mnv = $('manNet').value.trim();
+  if (mnv !== '' && !(num(mnv) >= 0)) return msg('مبلغ الشبكة اليدوي لازم يكون رقم');
+  if (num(mnv) > 0 && !$('manWhy').value.trim()) return msg('اكتب سبب كتابة الشبكة يدوي (مثال: الكاميرا ما قرت الكود)');
+  if (!recons.length && !(num(mnv) > 0) && !$('note').value.trim()) return msg('امسح كود الموازنة. ولو الجهاز خربان أو ما فيه بيع شبكة اكتب السبب في الملاحظة.');
   var dupOnly = recons.length && recons.every(function (r) { return r.duplicate; });
-  if (!window.__armed) { window.__armed = 1; $('send').textContent = '👆 اضغط مرة ثانية للتأكيد — ' + br + ' · شبكة ' + $('sNet').textContent + ' · كاش ' + $('sCash').textContent; if (dupOnly) msg('تنبيه: كل الموازنات مسجّلة من قبل.'); setTimeout(function () { window.__armed = 0; $('send').textContent = '✅ إرسال الإغلاق'; }, 8000); return; }
+  var mism = recons.filter(function (r) { return !r.duplicate && r.deviceBranch && r.deviceBranch !== br; });
+  if (!window.__armed) { window.__armed = 1; $('send').textContent = '👆 اضغط مرة ثانية للتأكيد — ' + br + ' · شبكة ' + $('sNet').textContent + ' · كاش ' + $('sCash').textContent; if (dupOnly) msg('تنبيه: كل الموازنات مسجّلة من قبل.'); else if (mism.length) msg('⚠️ انتبه: ' + mism.map(function (r) { return 'جهاز ' + esc(String(r.tid).slice(-4)) + ' مسجّل على <b>' + esc(r.deviceBranch) + '</b>'; }).join('، ') + '، وانت مختار <b>' + esc(br) + '</b>.<br>تأكد من الفرع قبل ما تضغط مرة ثانية.'); setTimeout(function () { window.__armed = 0; $('send').textContent = '✅ إرسال الإغلاق'; }, 8000); return; }
   try { localStorage.setItem('qy_emp', emp); localStorage.setItem('qy_branch', br); } catch (e) {}
   $('send').disabled = true; $('spin2').style.display = 'block';
   api('submitClose', { p: { reqId: REQ, employee: emp, branch: br, links: recons.map(function (r) { return r.link; }), cash: $('cash').value,
-    rewaaCash: $('rCash').value, rewaaCard: $('rCard').value, expense: $('exp').value, expenseReason: $('expWhy').value, note: $('note').value } }).then(function (r) {
+    rewaaCash: $('rCash').value, rewaaCard: $('rCard').value, expense: $('exp').value, expenseReason: $('expWhy').value, manualNet: $('manNet').value, manualWhy: $('manWhy').value, note: $('note').value } }).then(function (r) {
     try { localStorage.removeItem('qy_state'); } catch (e) {} $('spin2').style.display = 'none'; $('form').style.display = 'none'; $('done').style.display = 'block'; msg('');
     $('doneT').textContent = (r.trial ? '🧪 ' : '✅ ') + 'تم إرسال الإغلاق رقم ' + r.closeNo + ' — ' + (/^(فرع|مهرجان)/.test(br) ? br : 'فرع ' + br) + ' — ' + emp;
     var b = '<div class="row"><span>يوم البيع</span><b>' + esc(r.day) + '</b></div>' +
       (r.network !== undefined ? '<div class="row"><span>الشبكة</span><b>' + fm(r.network) + '</b></div><div class="row"><span>الكاش</span><b>' + fm(r.cash) + '</b></div>' : '') +
+      (num($('manNet').value) > 0 ? '<div class="row"><span>منها شبكة يدوي ✍️</span><b>' + fm(num($('manNet').value)) + '</b></div>' : '') +
       (num($('exp').value) > 0 ? '<div class="row"><span>مصروف من الدرج</span><b>' + fm(num($('exp').value)) + '</b></div>' : '') +
       (r.skipped && r.skipped.length ? '<div class="warn">موازنات مكررة ما انحسبت: ' + esc(r.skipped.join('، ')) + '</div>' : '') +
       (r.repeated ? '<div class="muted">هذا الإغلاق كان واصل من قبل.</div>' : '') + '<p>يعطيك العافية 🌟</p>';
@@ -430,7 +447,7 @@ $('send').onclick = function () {
 // ===== حفظ اللي كتبه الموظف عشان لو الصفحة انعادت ما يضيع =====
 function saveState() {
   if ($('form').style.display === 'none') return;
-  try { localStorage.setItem('qy_state', JSON.stringify({ t: Date.now(), recons: recons, cash: $('cash').value, rc: $('rCash').value, rd: $('rCard').value, ex: $('exp').value, ew: $('expWhy').value, note: $('note').value, emp: $('emp').value, br: $('branch').value })); } catch (e) {}
+  try { localStorage.setItem('qy_state', JSON.stringify({ t: Date.now(), recons: recons, cash: $('cash').value, rc: $('rCash').value, rd: $('rCard').value, ex: $('exp').value, ew: $('expWhy').value, mn: $('manNet').value, mw: $('manWhy').value, note: $('note').value, emp: $('emp').value, br: $('branch').value })); } catch (e) {}
 }
 setInterval(saveState, 1500);
 (function restoreState() {
@@ -441,7 +458,7 @@ setInterval(saveState, 1500);
     clearInterval(iv);
     if (s.emp) $('emp').value = s.emp;
     if (s.br) $('branch').value = s.br;
-    $('cash').value = s.cash || ''; $('rCash').value = s.rc || ''; $('rCard').value = s.rd || ''; $('note').value = s.note || ''; $('exp').value = s.ex || ''; $('expWhy').value = s.ew || '';
+    $('cash').value = s.cash || ''; $('rCash').value = s.rc || ''; $('rCard').value = s.rd || ''; $('note').value = s.note || ''; $('exp').value = s.ex || ''; $('expWhy').value = s.ew || ''; $('manNet').value = s.mn || ''; $('manWhy').value = s.mw || ''; if (s.mn) $('manBox').open = true;
     if (s.recons && s.recons.length) { recons = s.recons; render(); } else sum();
   }, 250);
 })();
